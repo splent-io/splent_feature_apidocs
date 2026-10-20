@@ -7,6 +7,10 @@ name = "splent_feature_apidocs"
 version = "0.0.1"
 readme = "README.md"
 requires-python = ">=3.13"
+# The license of the SPLENT catalog. COPYING.LESSER and COPYING hold its
+# text; replace them and this line to publish under another license.
+license = "LGPL-3.0-or-later"
+license-files = ["COPYING", "COPYING.LESSER"]
 
 dependencies = [
     "flasgger==0.9.7.2.dev2",
@@ -30,7 +34,7 @@ cli_version = "1.25.1"
 # and provides.routes_manual (routes built from configuration at
 # registration time, which have no literal path to find in source).
 [tool.splent.contract]
-description = "uvlhub's REST API documentation (flasgger Swagger UI at /apidocs)"
+description = "REST API documentation: a Swagger UI at /apidocs built from the OpenAPI docstrings of the product's views, titled from the product's settings"
 archetype = "config"
 
 [tool.splent.contract.provides]
@@ -42,12 +46,13 @@ commands   = []
 hooks      = ["apikeys.sidebar.developer"]
 services   = []
 signals    = []
-translations = []
+translations = ["es"]
 docker     = []
 
 [tool.splent.contract.requires]
 features = []
-env_vars = []
+features_optional = ["apikeys"]
+env_vars = ["APIDOCS_DESCRIPTION", "APIDOCS_TITLE", "APIDOCS_VERSION"]
 signals  = []
 
 [tool.splent.contract.extensible]
@@ -72,3 +77,11 @@ routes    = true
 # becomes a comma separated string. Keys ending in _HOST_PORT get the
 # product's port offset, so two products can run at once.
 [tool.splent.config]
+# Title of the documentation page and of the spec. {SITE_NAME} becomes the
+# product's site name when the docs are served; without one the title is
+# "REST API".
+APIDOCS_TITLE = "{SITE_NAME} REST API"
+# What the API is for, shown under the title. Empty shows nothing.
+APIDOCS_DESCRIPTION = ""
+# Version of the API the docs describe, as the spec's info.version.
+APIDOCS_VERSION = "1.0.0"

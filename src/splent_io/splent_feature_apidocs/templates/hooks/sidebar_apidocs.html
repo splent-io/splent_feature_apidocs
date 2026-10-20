@@ -1,15 +1,5 @@
-<!--begin:Menu item-->
-<div class="menu-item">
-	<!--begin:Menu link-->
-	<a class="menu-link" target="_blank" href="/apidocs">
-		<span class="menu-icon">
-			<i class="ki-duotone ki-document fs-2">
-			<span class="path1"></span>
-			<span class="path2"></span>
-			</i>
-		</span>
-		<span class="menu-title">Read the API docs</span>
-	</a>
-	<!--end:Menu link-->
-</div>
-<!--end:Menu item-->
+<li class="sidebar-item">
+    <a class="sidebar-link" href="{{ url_for('flasgger.apidocs') }}" target="_blank" rel="noopener">
+        <i class="align-middle" data-feather="book-open"></i> <span class="align-middle">{{ _('Read the API docs') }}</span>
+    </a>
+</li>
