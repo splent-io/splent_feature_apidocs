@@ -106,6 +106,25 @@ def test_any_scheme_is_enough(app_ctx, test_app, monkeypatch):
     assert template["security"] == [{TOKEN_SCHEME: []}, {"X-API-Key": []}]
 
 
+def test_an_older_apikeys_documents_the_bearer_header_alone(
+    app_ctx, test_app, monkeypatch
+):
+    """An apikeys without header_aliases still reads Authorization: Bearer."""
+
+    class OlderApiTokenService:
+        pass
+
+    monkeypatch.setitem(test_app.config, "APIKEYS_HEADER_ALIASES", ["X-API-Key"])
+    monkeypatch.setitem(
+        test_app.splent_services, "ApiTokenService", OlderApiTokenService
+    )
+
+    definitions = security_definitions()
+
+    assert list(definitions) == [TOKEN_SCHEME]
+    assert build_template({})["security"] == [{TOKEN_SCHEME: []}]
+
+
 def test_without_apikeys_the_api_takes_no_token(app_ctx, without_apikeys):
     template = build_template({})
 

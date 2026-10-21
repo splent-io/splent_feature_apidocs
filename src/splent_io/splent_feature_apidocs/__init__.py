@@ -108,6 +108,11 @@ def security_definitions() -> dict:
         aliases = api_token_service.header_aliases()
     except KeyError:
         return {}
+    except AttributeError:
+        # An apikeys older than ApiTokenService.header_aliases reads the
+        # token from Authorization: Bearer alone, so that is all there is to
+        # document. Pinning it must not take the docs page down.
+        aliases = []
     definitions = {
         TOKEN_SCHEME: {
             "type": "apiKey",

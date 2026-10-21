@@ -47,6 +47,8 @@ The aliases are the headers the product lists in apikeys'
 `APIKEYS_HEADER_ALIASES`, and each scheme is named after its header
 (`X-API-Key`, say). Any one scheme is enough, which is what the spec's
 global `security` says. Without apikeys the spec describes no token at all.
+An apikeys release that predates header aliases reads the Bearer header
+alone, and then the spec describes `ApiKeyAuth` only.
 
 ## Settings
 
