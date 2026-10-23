@@ -74,7 +74,7 @@ APIDOCS_VERSION = "2.0.0"
 
 ## The sidebar link
 
-"Read the API docs" is an entry of the framework's menu registry.
+"API docs" is an entry of the framework's menu registry.
 
 | Key | Section | Order | Icon | Opens | Shown to |
 |-----|---------|-------|------|-------|----------|
@@ -89,7 +89,8 @@ entry is `external`, so the shell draws it with `target="_blank"` and
 
 For one minor the link is also added to `apikeys.sidebar.developer`, the
 slot apikeys opens beside its API tokens entry, for the shells that fill
-their sidebar from hooks. That markup is in
+their sidebar from hooks, with the label it had there, "Read the API
+docs". That markup is in
 `templates/hooks/sidebar_apidocs.html`, which a product can override with
 its own layout's, and without apikeys the slot does not exist. A shell
 draws the registry or those slots, never both, or the link shows twice.

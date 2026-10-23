@@ -8,6 +8,7 @@ tab.
 """
 
 import pytest
+from flask_babel import force_locale
 from flask_login import login_user
 from splent_framework.nav import menu_registry
 from splent_framework.nav.menu_registry import get_menu_items, menu_sections
@@ -51,6 +52,8 @@ def test_the_link_is_registered_to_open_in_a_new_tab(test_app):
     items = {item.key: item for item in get_menu_items()}
 
     apidocs = items["apidocs"]
+    with test_app.test_request_context("/"), force_locale("en"):
+        assert str(apidocs.label) == "API docs"
     assert apidocs.section == "developer"
     assert apidocs.order == 10
     assert apidocs.endpoint == "flasgger.apidocs"

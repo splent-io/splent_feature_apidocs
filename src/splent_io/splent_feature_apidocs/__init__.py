@@ -66,7 +66,7 @@ def register_menus():
     """
     register_menu_item(
         "apidocs",
-        _l("Read the API docs"),
+        _l("API docs"),
         endpoint="flasgger.apidocs",
         icon="book-open",
         section="developer",
