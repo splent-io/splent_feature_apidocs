@@ -15,11 +15,17 @@ token says so in its docstring::
 Everything is resolved when the docs are served, not when the feature loads:
 the site name and apikeys' settings may belong to features that load after
 this one.
+
+The link to the docs is an entry of the menu registry, in the developer
+section the framework gives every product, so it does not need apikeys to
+be shown.
 """
 
 from flask import current_app, request
 from flasgger import Swagger
+from flask_babel import lazy_gettext as _l
 from splent_framework.blueprints.base_blueprint import create_blueprint
+from splent_framework.nav.menu_registry import register_menu_item
 from splent_framework.services.service_locator import service_proxy
 
 from splent_io.splent_feature_apidocs.config import DEFAULT_TITLE
@@ -47,6 +53,26 @@ def init_feature(app):
         # blueprint, so every other request pays nothing.
         if request.blueprint == swagger.config.get("endpoint", "flasgger"):
             refresh(swagger, current_app.config)
+
+    register_menus()
+
+
+def register_menus():
+    """The link to the docs, first in the developer section of the sidebar.
+
+    It opens in a new tab, since the Swagger UI is a page of its own outside
+    the application shell. hooks.py still draws it in apikeys' developer
+    slot for one minor, for the shells that fill their sidebar from hooks.
+    """
+    register_menu_item(
+        "apidocs",
+        _l("Read the API docs"),
+        endpoint="flasgger.apidocs",
+        icon="book-open",
+        section="developer",
+        order=10,
+        external=True,
+    )
 
 
 def inject_context_vars(app):

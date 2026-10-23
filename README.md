@@ -74,11 +74,25 @@ APIDOCS_VERSION = "2.0.0"
 
 ## The sidebar link
 
-A "Read the API docs" entry is added to `apikeys.sidebar.developer`, the slot
-apikeys opens right after its API tokens entry in the signed-in sidebar. The
-markup is in `templates/hooks/sidebar_apidocs.html`, which a product can
-override with its own layout's. Without apikeys the slot does not exist, the
-link is not drawn, and `/apidocs/` is still served.
+"Read the API docs" is an entry of the framework's menu registry.
+
+| Key | Section | Order | Icon | Opens | Shown to |
+|-----|---------|-------|------|-------|----------|
+| `apidocs` | `developer` | 10 | `book-open` | `/apidocs/`, in a new tab | Signed-in accounts |
+
+It does not depend on apikeys: the developer section is one the framework
+gives every product, so a product without apikeys still shows the link.
+With apikeys its token entries come after it in the same section. The
+entry is `external`, so the shell draws it with `target="_blank"` and
+`rel="noopener"`. A product hides or reorders it by key in its
+`[tool.splent.layout.menu]`.
+
+For one minor the link is also added to `apikeys.sidebar.developer`, the
+slot apikeys opens beside its API tokens entry, for the shells that fill
+their sidebar from hooks. That markup is in
+`templates/hooks/sidebar_apidocs.html`, which a product can override with
+its own layout's, and without apikeys the slot does not exist. A shell
+draws the registry or those slots, never both, or the link shows twice.
 
 ## Use it in a product
 

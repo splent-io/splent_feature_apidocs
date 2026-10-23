@@ -1,5 +1,6 @@
 """Functional tests for the API docs: the Swagger UI, the spec flasgger builds
-from the views' docstrings and the product's settings, and the sidebar link."""
+from the views' docstrings and the product's settings, and the sidebar link
+drawn in apikeys' slot (the menu registry's entry is in test_menus)."""
 
 import pytest
 from flask import render_template
@@ -115,11 +116,15 @@ def test_the_link_opens_the_docs(test_client):
     assert "Read the API docs" in html
 
 
-def test_the_link_follows_the_tokens_entry(test_client):
+def test_the_tokens_template_draws_the_link(test_client):
+    # Where it goes among the tokens entries is the template's call:
+    # apikeys' own puts it after them, and a product's copy may put it
+    # first, as uvlhub's does. The menu registry orders it by itself.
     if "apikeys.index" not in test_client.application.view_functions:
         pytest.skip("apikeys is not installed in this product")
 
     with test_client.application.test_request_context("/"):
         html = render_template("hooks/sidebar_tokens.html")
 
-    assert html.index("/developer/tokens") < html.index('href="/apidocs/"')
+    assert "/developer/tokens" in html
+    assert 'href="/apidocs/"' in html

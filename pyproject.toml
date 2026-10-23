@@ -14,6 +14,9 @@ license-files = ["COPYING", "COPYING.LESSER"]
 
 dependencies = [
     "flasgger==0.9.7.2.dev2",
+    # The link to the docs is a menu entry that opens in a new tab, which
+    # register_menu_item takes since 1.21.0.
+    "splent_framework>=1.21.0",
 ]
 
 [tool.setuptools]
