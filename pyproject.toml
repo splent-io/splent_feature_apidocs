@@ -7,19 +7,12 @@ name = "splent_feature_apidocs"
 version = "0.4.0"
 readme = "README.md"
 requires-python = ">=3.13"
-# The license of the SPLENT catalog. COPYING.LESSER and COPYING hold its
-# text; replace them and this line to publish under another license.
 license = "LGPL-3.0-or-later"
 license-files = ["COPYING", "COPYING.LESSER"]
 
 dependencies = [
-    # flasgger draws the page and serves its files; it no longer builds the
-    # spec, and reads no docstring.
     "flasgger==0.9.7.2.dev2",
-    # openapi.py reads the spec blocks of the docstrings.
     "PyYAML>=6.0",
-    # The link to the docs is a menu entry that opens in a new tab, which
-    # register_menu_item takes since 1.21.0.
     "splent_framework>=1.21.0",
 ]
 
@@ -34,13 +27,6 @@ exclude = ["*.tests", "*.tests.*"]
 [tool.splent]
 cli_version = "1.25.1"
 
-# ── Feature Contract (auto-generated) ────────────────────────────────────────
-# Run `splent feature:contract --write` to refresh it from the source.
-# A refresh keeps description, category, tags, env,
-# requires.features_manual (dependencies invisible to static analysis),
-# requires.features_optional (what the scan infers is added to it)
-# and provides.routes_manual (routes built from configuration at
-# registration time, which have no literal path to find in source).
 [tool.splent.contract]
 description = "REST API documentation: an OpenAPI 3.1 document generated from the product's routes and what their views declare, read in a Swagger UI at /apidocs"
 archetype = "config"
@@ -80,20 +66,6 @@ csp      = {}
 bundled  = { "swagger-ui-dist" = "5.17.14 Apache-2.0" }
 manifest_sha256 = "31aa7ab35293dee26b31c9f0391c32af04b41b9448a46807ec034464f3f5db0c"
 
-# ── Configuration ─────────────────────────────────────────────────────────────
-# What this feature reads from the environment, and what it falls back to.
-# One line per variable, the value being the default.
-#
-# This is where a default belongs, whether or not the feature ships a
-# container: docker/.env.example only exists for features that bring a
-# service, and a setting is not infrastructure. A product overrides any of
-# these in its own [tool.splent.config]; it never copies the ones it agrees
-# with. `splent product:env --merge` and `splent product:build` both read
-# this, so dev and deploy see the same values.
-#
-# Types map to what an env file can hold: true becomes "true", a list
-# becomes a comma separated string. Keys ending in _HOST_PORT get the
-# product's port offset, so two products can run at once.
 [tool.splent.config]
 # Title of the documentation page and of the spec. {SITE_NAME} becomes the
 # product's site name when the docs are served; without one the title is
@@ -108,9 +80,6 @@ APIDOCS_VERSION = "1.0.0"
 # when its view declares a spec.
 APIDOCS_PATHS = ["/api/"]
 
-# ── Parameters ────────────────────────────────────────────────────────────
-# The type and limits of each key above, which product:validate checks a
-# product's value against and the framework resolves at boot.
 [tool.splent.config_schema]
 APIDOCS_TITLE = { type = "str", help = "Title of the docs page and of the document. {SITE_NAME} becomes the site's name." }
 APIDOCS_DESCRIPTION = { type = "str", help = "What the API is for, under the title. Empty shows nothing." }
