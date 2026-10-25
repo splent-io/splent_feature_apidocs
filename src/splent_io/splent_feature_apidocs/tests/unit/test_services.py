@@ -1,13 +1,15 @@
 """Unit tests for what the docs say about the API: the title, description
-and version from the settings, and the token schemes from apikeys."""
+and version from the settings, the paths that are the API, and the token
+schemes from apikeys."""
 
 import pytest
 
 from splent_io.splent_feature_apidocs import (
-    TOKEN_SCHEME,
-    build_template,
+    BEARER_SCHEME,
+    api_info,
+    api_paths,
     resolve_title,
-    security_definitions,
+    security_schemes,
 )
 
 
@@ -17,8 +19,25 @@ def app_ctx(test_app):
         yield test_app
 
 
+class _ApiTokenService:
+    """What apidocs asks of apikeys' ApiTokenService: the headers besides
+    Authorization that carry a token, from APIKEYS_HEADER_ALIASES."""
+
+    @staticmethod
+    def header_aliases():
+        from flask import current_app
+
+        return list(current_app.config.get("APIKEYS_HEADER_ALIASES") or [])
+
+
 @pytest.fixture
-def no_aliases(test_app, monkeypatch):
+def with_apikeys(test_app, monkeypatch):
+    """A product with apikeys, whether or not this app installed it."""
+    monkeypatch.setitem(test_app.splent_services, "ApiTokenService", _ApiTokenService)
+
+
+@pytest.fixture
+def no_aliases(test_app, monkeypatch, with_apikeys):
     monkeypatch.setitem(test_app.config, "APIKEYS_HEADER_ALIASES", [])
 
 
@@ -50,60 +69,62 @@ def test_the_site_name_goes_wherever_the_product_puts_it():
     assert resolve_title(config) == "The Reports API"
 
 
-def test_an_empty_description_is_left_out(app_ctx, no_aliases):
-    info = build_template({"APIDOCS_DESCRIPTION": ""})["info"]
+def test_an_empty_description_is_left_out():
+    info = api_info({"APIDOCS_DESCRIPTION": ""})
     assert "description" not in info
 
 
-def test_the_description_and_version_come_from_the_settings(app_ctx, no_aliases):
-    info = build_template(
+def test_the_description_and_version_come_from_the_settings():
+    info = api_info(
         {
             "SITE_NAME": "Reports",
             "APIDOCS_DESCRIPTION": "Everything {SITE_NAME} publishes.",
             "APIDOCS_VERSION": "2.1.0",
         }
-    )["info"]
+    )
 
     assert info["description"] == "Everything Reports publishes."
     assert info["version"] == "2.1.0"
 
 
-def test_the_spec_is_swagger_two(app_ctx, no_aliases):
-    assert build_template({})["swagger"] == "2.0"
+# ── the paths that are the API ───────────────────────────────────────
+
+
+def test_the_api_is_under_api_unless_the_product_says(app_ctx):
+    assert api_paths({}) == ("/api/",)
+    assert api_paths({"APIDOCS_PATHS": ["/api/", "/v2/"]}) == ("/api/", "/v2/")
+
+
+def test_a_comma_separated_string_is_a_list():
+    assert api_paths({"APIDOCS_PATHS": "/api/, /v2/"}) == ("/api/", "/v2/")
 
 
 # ── how the API takes a token ────────────────────────────────────────
 
 
-def test_a_token_goes_in_the_authorization_header(app_ctx, no_aliases):
-    definitions = security_definitions()
+def test_a_token_goes_in_a_bearer_header(app_ctx, no_aliases):
+    schemes = security_schemes()
 
-    assert list(definitions) == [TOKEN_SCHEME]
-    assert definitions[TOKEN_SCHEME] == {
-        "type": "apiKey",
-        "in": "header",
-        "name": "Authorization",
-        "description": definitions[TOKEN_SCHEME]["description"],
+    assert list(schemes) == [BEARER_SCHEME]
+    assert schemes[BEARER_SCHEME] == {
+        "type": "http",
+        "scheme": "bearer",
+        "description": schemes[BEARER_SCHEME]["description"],
     }
-    assert "Bearer" in definitions[TOKEN_SCHEME]["description"]
+    assert "Bearer" in schemes[BEARER_SCHEME]["description"]
 
 
-def test_each_header_alias_gets_its_own_scheme(app_ctx, test_app, monkeypatch):
+def test_each_header_alias_gets_an_api_key_scheme(
+    app_ctx, test_app, monkeypatch, with_apikeys
+):
     monkeypatch.setitem(test_app.config, "APIKEYS_HEADER_ALIASES", ["X-API-Key"])
 
-    definitions = security_definitions()
+    schemes = security_schemes()
 
-    assert list(definitions) == [TOKEN_SCHEME, "X-API-Key"]
-    assert definitions["X-API-Key"]["name"] == "X-API-Key"
-    assert definitions["X-API-Key"]["in"] == "header"
-
-
-def test_any_scheme_is_enough(app_ctx, test_app, monkeypatch):
-    monkeypatch.setitem(test_app.config, "APIKEYS_HEADER_ALIASES", ["X-API-Key"])
-
-    template = build_template({})
-
-    assert template["security"] == [{TOKEN_SCHEME: []}, {"X-API-Key": []}]
+    assert list(schemes) == [BEARER_SCHEME, "X-API-Key"]
+    assert schemes["X-API-Key"]["type"] == "apiKey"
+    assert schemes["X-API-Key"]["name"] == "X-API-Key"
+    assert schemes["X-API-Key"]["in"] == "header"
 
 
 def test_an_older_apikeys_documents_the_bearer_header_alone(
@@ -119,15 +140,8 @@ def test_an_older_apikeys_documents_the_bearer_header_alone(
         test_app.splent_services, "ApiTokenService", OlderApiTokenService
     )
 
-    definitions = security_definitions()
-
-    assert list(definitions) == [TOKEN_SCHEME]
-    assert build_template({})["security"] == [{TOKEN_SCHEME: []}]
+    assert list(security_schemes()) == [BEARER_SCHEME]
 
 
 def test_without_apikeys_the_api_takes_no_token(app_ctx, without_apikeys):
-    template = build_template({})
-
-    assert security_definitions() == {}
-    assert "securityDefinitions" not in template
-    assert "security" not in template
+    assert security_schemes() == {}

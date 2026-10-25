@@ -13,7 +13,11 @@ license = "LGPL-3.0-or-later"
 license-files = ["COPYING", "COPYING.LESSER"]
 
 dependencies = [
+    # flasgger draws the page and serves its files; it no longer builds the
+    # spec, and reads no docstring.
     "flasgger==0.9.7.2.dev2",
+    # openapi.py reads the spec blocks of the docstrings.
+    "PyYAML>=6.0",
     # The link to the docs is a menu entry that opens in a new tab, which
     # register_menu_item takes since 1.21.0.
     "splent_framework>=1.21.0",
@@ -38,7 +42,7 @@ cli_version = "1.25.1"
 # and provides.routes_manual (routes built from configuration at
 # registration time, which have no literal path to find in source).
 [tool.splent.contract]
-description = "REST API documentation: a Swagger UI at /apidocs built from the OpenAPI docstrings of the product's views, titled from the product's settings"
+description = "REST API documentation: an OpenAPI 3.1 document generated from the product's routes and what their views declare, read in a Swagger UI at /apidocs"
 archetype = "config"
 
 [tool.splent.contract.provides]
@@ -89,3 +93,16 @@ APIDOCS_TITLE = "{SITE_NAME} REST API"
 APIDOCS_DESCRIPTION = ""
 # Version of the API the docs describe, as the spec's info.version.
 APIDOCS_VERSION = "1.0.0"
+# The paths that are the API. Every rule under one of them is documented,
+# from its route alone when its view declares nothing; a rule elsewhere only
+# when its view declares a spec.
+APIDOCS_PATHS = ["/api/"]
+
+# ── Parameters ────────────────────────────────────────────────────────────
+# The type and limits of each key above, which product:validate checks a
+# product's value against and the framework resolves at boot.
+[tool.splent.config_schema]
+APIDOCS_TITLE = { type = "str", help = "Title of the docs page and of the document. {SITE_NAME} becomes the site's name." }
+APIDOCS_DESCRIPTION = { type = "str", help = "What the API is for, under the title. Empty shows nothing." }
+APIDOCS_VERSION = { type = "str", pattern = "[0-9A-Za-z.+-]{1,32}", help = "Version of the API the document describes (info.version)." }
+APIDOCS_PATHS = { type = "list", pattern = "/.*", help = "The paths that are the API: every rule under them is documented." }

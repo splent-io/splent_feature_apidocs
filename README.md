@@ -1,54 +1,90 @@
 # splent_feature_apidocs
 
-Documentation for a SPLENT product's REST API. It serves a Swagger UI at
-`/apidocs/` and the spec behind it at `/apispec_1.json`, both built by
-[flasgger](https://github.com/flasgger/flasgger) from the OpenAPI blocks in
-the docstrings of the product's views.
+Documentation for a SPLENT product's REST API: an OpenAPI 3.1 document at
+`/apispec_1.json`, generated from the product's routes and from what their
+views declare, and a Swagger UI that reads it at `/apidocs/`. Both are the
+addresses uvlhub 2.12 gave them.
 
 The feature documents no route of its own. Every feature that has an API
 documents it where the code is, and this one says what the API as a whole
-is: its title, description and version, and how it takes a token.
+is: its title, description and version, which paths are the API, and how it
+takes a token.
+
+[flasgger](https://github.com/flasgger/flasgger) still draws the page, with
+the Swagger UI this feature ships in `assets/vendor` (5.17.14; flasgger's own
+is 3.15.1, which reads no OpenAPI 3.1). It no longer builds the spec: it read
+every docstring as YAML, and one colon in a feature's free text answered 500
+for the whole spec and the page.
+
+## What goes in the document
+
+`openapi.py` builds it from the url_map:
+
+- **Every rule under `APIDOCS_PATHS`** (`/api/` by default) is an operation,
+  whatever its view says: its path parameters typed from their converters
+  (`<int:id>` is an integer), its tag from its blueprint, its summary from
+  the first line of its docstring. The rest of a docstring without a spec
+  block is not published: it is a note to whoever reads the code.
+- **What the view declares** completes it, the first of:
+  1. an `openapi` attribute, an OpenAPI 3.1 operation as data (or one per
+     method, keyed by the lowercase method). `False` leaves the route out.
+  2. the spec block after `---` in its docstring, the Swagger 2.0 operation
+     flasgger read, converted: `type` and its limits into the parameter's
+     `schema`, `formData` and a `file` into a `multipart/form-data` body, a
+     `body` parameter into a JSON one, a response `schema` into `content`,
+     `nullable` into a type that admits `null`. A block that is not valid
+     YAML is logged as a warning naming the endpoint, and the route is
+     documented from what its rule says.
+  3. what apidocs knows of a feature that declares nothing yet
+     (`known_operations.py`): apikeys' token API.
+- A rule outside `APIDOCS_PATHS` goes in only when its view declares one.
+
+The document is built once, and again when a setting it reads changes.
 
 ## Documenting a route
 
-Write the OpenAPI block in the view's docstring, after a `---` line. An
-operation that needs an API token names the `ApiKeyAuth` scheme:
+Declare the operation as data, which needs neither YAML nor this feature:
 
 ```python
 @reports_bp.route("/api/v1/reports", methods=["GET"])
 @require_token("read_reports")
 def api_list_reports():
-    """
-    List the published reports
-    ---
-    tags:
-      - Reports
-    security:
-      - ApiKeyAuth: []
-    responses:
-      200:
-        description: The reports, newest first
-    """
+    """List the published reports."""
+    ...
+
+
+api_list_reports.openapi = {
+    "tags": ["Reports"],
+    "security": [{"ApiKeyAuth": []}],
+    "parameters": [
+        {"name": "year", "in": "query", "schema": {"type": "integer", "minimum": 1900}},
+    ],
+    "responses": {"200": {"description": "The reports, newest first"}},
+}
 ```
 
-The route then appears in the docs the next time they are served.
+A spec block in the docstring still works, as flasgger read it. Quote a
+description that has a colon in it (`description: "Only with Prefer:
+respond-async."`), or write it as a block (`description: >`): a bare one is
+a second mapping to YAML, and the block is then skipped.
 
 ## Tokens
 
-When the product installs `splent_feature_apikeys`, the spec describes how
-that feature reads a token:
+When the product installs `splent_feature_apikeys`, the document describes
+how that feature reads a token:
 
-| Scheme              | Header          | Value               |
-|---------------------|-----------------|---------------------|
-| `ApiKeyAuth`        | `Authorization` | `Bearer <token>`    |
-| one per alias       | the alias       | the token as it is  |
+| Scheme              | Type     | Header          | Value               |
+|---------------------|----------|-----------------|---------------------|
+| `bearerAuth`        | `http`   | `Authorization` | `Bearer <token>`    |
+| one per alias       | `apiKey` | the alias       | the token as it is  |
 
 The aliases are the headers the product lists in apikeys'
 `APIKEYS_HEADER_ALIASES`, and each scheme is named after its header
-(`X-API-Key`, say). Any one scheme is enough, which is what the spec's
-global `security` says. Without apikeys the spec describes no token at all.
-An apikeys release that predates header aliases reads the Bearer header
-alone, and then the spec describes `ApiKeyAuth` only.
+(`X-API-Key`, say). An operation that needs a token says
+`security: [{ApiKeyAuth: []}]`, the name the docstrings use, and the
+document turns it into any one of the schemes. Without apikeys it describes
+no token at all. An apikeys release that predates header aliases reads the
+Bearer header alone, and then the document describes `bearerAuth` only.
 
 ## Settings
 
@@ -57,6 +93,7 @@ alone, and then the spec describes `ApiKeyAuth` only.
 | `APIDOCS_TITLE`       | `{SITE_NAME} REST API`  | Title of the page and of the spec        |
 | `APIDOCS_DESCRIPTION` | empty                   | Shown under the title, left out if empty |
 | `APIDOCS_VERSION`     | `1.0.0`                 | The spec's `info.version`                |
+| `APIDOCS_PATHS`       | `["/api/"]`             | The paths that are the API: every rule under them is documented |
 
 `{SITE_NAME}` in the title or the description becomes the product's
 `SITE_NAME` when the docs are served. A product without one gets the title
@@ -102,6 +139,12 @@ splent feature:add splent_feature_apidocs
 ```
 
 It needs no `.env` entry and no migration.
+
+## License
+
+The Swagger UI in `assets/vendor` is SmartBear's, under the Apache License
+2.0: `swagger-ui.LICENSE` and `swagger-ui.NOTICE` are its LICENSE and
+NOTICE, from the swagger-ui-dist 5.17.14 package.
 
 ## Develop
 

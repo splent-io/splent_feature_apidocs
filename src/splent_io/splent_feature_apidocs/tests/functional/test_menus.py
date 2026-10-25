@@ -15,8 +15,10 @@ from splent_framework.nav.menu_registry import get_menu_items, menu_sections
 
 
 class _Account:
-    """A signed-in, active account with no role of note."""
+    """A signed-in, active account with no role of note. It has an id, as
+    the features that hear every sign-in (audit) read one."""
 
+    id = 1
     is_authenticated = True
     is_anonymous = False
     is_active = True

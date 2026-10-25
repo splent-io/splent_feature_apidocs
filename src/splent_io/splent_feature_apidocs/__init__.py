@@ -1,27 +1,32 @@
-"""REST API documentation, served by flasgger at /apidocs.
+"""REST API documentation: a Swagger UI at /apidocs/ over the OpenAPI 3.1
+document at /apispec_1.json, the addresses uvlhub 2.12 gave them.
 
-flasgger reads the OpenAPI blocks in the docstrings of every view the app
-registers, so a feature documents its API by writing them and this feature
-only says what the whole API is: its title, description and version (the
-APIDOCS_* settings) and how it takes a token. The token part comes from
-apikeys when the product has it: ``Authorization: Bearer`` under the scheme
-``ApiKeyAuth``, plus one scheme per header the product lists in
-APIKEYS_HEADER_ALIASES, named after that header. An operation that needs a
-token says so in its docstring::
+The document is generated from the product's routes and from what their
+views declare (openapi.py): an ``openapi`` attribute, or the spec block of a
+docstring, which is converted from the Swagger 2.0 flasgger read. This
+feature only says what the whole API is: its title, description and version
+(the APIDOCS_* settings), which paths are the API (APIDOCS_PATHS) and how it
+takes a token. The token part comes from apikeys when the product has it:
+``Authorization: Bearer`` under the scheme ``bearerAuth``, plus one
+``apiKey`` scheme per header the product lists in APIKEYS_HEADER_ALIASES,
+named after that header. An operation that needs a token says so::
 
     security:
       - ApiKeyAuth: []
 
-Everything is resolved when the docs are served, not when the feature loads:
-the site name and apikeys' settings may belong to features that load after
-this one.
+flasgger still draws the page, with the Swagger UI this feature ships
+(assets/vendor, 5.17.14: flasgger's own is 3.15.1, which reads no OpenAPI
+3.1), but it parses no docstring any more: its spec view answers with the
+generated document. Everything is resolved when the docs are served, not
+when the feature loads: the site name and apikeys' settings may belong to
+features that load after this one.
 
 The link to the docs is an entry of the menu registry, in the developer
 section the framework gives every product, so it does not need apikeys to
 be shown.
 """
 
-from flask import current_app, request
+from flask import current_app, jsonify, request, url_for
 from flasgger import Swagger
 from flask_babel import lazy_gettext as _l
 from splent_framework.blueprints.base_blueprint import create_blueprint
@@ -29,14 +34,30 @@ from splent_framework.nav.menu_registry import register_menu_item
 from splent_framework.services.service_locator import service_proxy
 
 from splent_io.splent_feature_apidocs.config import DEFAULT_TITLE
+from splent_io.splent_feature_apidocs.openapi import (
+    BEARER_SCHEME,
+    DEFAULT_PATHS,
+    TOKEN_SCHEME,
+    cached_spec,
+)
 
 apidocs_bp = create_blueprint(__name__)
 
-#: The security scheme an operation names when it needs an API token.
-TOKEN_SCHEME = "ApiKeyAuth"
-
 #: What replaces {SITE_NAME} in the title and description.
 SITE_NAME_PLACEHOLDER = "{SITE_NAME}"
+
+#: flasgger's endpoint of the spec, the one /apispec_1.json is served by.
+SPEC_ENDPOINT = "apispec_1"
+
+#: The Swagger UI in assets/vendor, which the page loads instead of
+#: flasgger's.
+SWAGGER_UI = {
+    "swagger_ui_bundle_js": "swagger-ui-bundle-5.17.14.js",
+    "swagger_ui_standalone_preset_js": "swagger-ui-standalone-preset-5.17.14.js",
+    "swagger_ui_css": "swagger-ui-5.17.14.css",
+}
+
+__all__ = ["BEARER_SCHEME", "TOKEN_SCHEME", "apidocs_bp"]
 
 api_token_service = service_proxy("ApiTokenService")
 
@@ -44,14 +65,33 @@ api_token_service = service_proxy("ApiTokenService")
 def init_feature(app):
     # flasgger writes the "auth" setting into the page's script as is, so
     # leaving it unset prints Python's None there and the UI's initOAuth call
-    # throws. An empty one is the same "no OAuth", valid JS.
-    swagger = Swagger(app, template=None, config={"auth": {}}, merge=True)
+    # throws. An empty one is the same "no OAuth", valid JS. Its one spec
+    # filters every rule out: the document is openapi.py's, so a docstring
+    # it cannot read no longer takes the page down.
+    swagger = Swagger(
+        app,
+        template=None,
+        config={
+            "auth": {},
+            "specs": [
+                {
+                    "endpoint": SPEC_ENDPOINT,
+                    "route": f"/{SPEC_ENDPOINT}.json",
+                    "rule_filter": lambda rule: False,
+                    "model_filter": lambda tag: False,
+                }
+            ],
+        },
+        merge=True,
+    )
+    endpoint = swagger.config.get("endpoint", "flasgger")
+    app.view_functions[f"{endpoint}.{SPEC_ENDPOINT}"] = serve_spec
 
     @app.before_request
     def _describe_the_api():
         # Only the docs page, the spec and flasgger's own files are flasgger's
         # blueprint, so every other request pays nothing.
-        if request.blueprint == swagger.config.get("endpoint", "flasgger"):
+        if request.blueprint == endpoint:
             refresh(swagger, current_app.config)
 
     register_menus()
@@ -80,20 +120,33 @@ def inject_context_vars(app):
 
 
 def refresh(swagger, config) -> None:
-    """Point flasgger at what the API is right now.
-
-    flasgger keeps the spec it built (outside debug), so a change of the
-    template also drops that copy and the next request builds it again.
-    """
-    template = build_template(config)
-    swagger.config["title"] = template["info"]["title"]
-    if swagger.template != template:
-        swagger.template = template
-        swagger.apispecs.clear()
+    """Point flasgger's page at what the API is called right now, and at the
+    Swagger UI this feature ships."""
+    swagger.config["title"] = resolve_title(config)
+    for key, filename in SWAGGER_UI.items():
+        swagger.config[key] = url_for(
+            "apidocs.assets", subfolder="vendor", filename=filename
+        )
 
 
-def build_template(config) -> dict:
-    """The top of the spec: what the API is called and how it takes a token."""
+def serve_spec():
+    """The OpenAPI document, in place of the one flasgger built."""
+    return jsonify(spec(current_app))
+
+
+def spec(app) -> dict:
+    """The OpenAPI document of ``app``, from its settings now."""
+    return cached_spec(
+        app,
+        api_info(app.config),
+        security_schemes(),
+        api_paths(app.config),
+    )
+
+
+def api_info(config) -> dict:
+    """The document's info: what the API is called, what it is for and its
+    version."""
     info = {
         "title": resolve_title(config),
         "version": str(config.get("APIDOCS_VERSION") or "1.0.0"),
@@ -101,13 +154,18 @@ def build_template(config) -> dict:
     description = _with_site_name(str(config.get("APIDOCS_DESCRIPTION") or ""), config)
     if description:
         info["description"] = description
-    template = {"swagger": "2.0", "info": info}
-    definitions = security_definitions()
-    if definitions:
-        template["securityDefinitions"] = definitions
-        # Alternatives: any one of them is enough.
-        template["security"] = [{name: []} for name in definitions]
-    return template
+    return info
+
+
+def api_paths(config) -> tuple[str, ...]:
+    """APIDOCS_PATHS: the prefixes of the rules documented even when their
+    views declare nothing. A comma separated string is read as a list."""
+    value = config.get("APIDOCS_PATHS")
+    if value is None:
+        return DEFAULT_PATHS
+    if isinstance(value, str):
+        value = value.split(",")
+    return tuple(str(prefix).strip() for prefix in value if str(prefix).strip())
 
 
 def resolve_title(config) -> str:
@@ -127,9 +185,10 @@ def _with_site_name(text: str, config) -> str:
     return " ".join(text.replace(SITE_NAME_PLACEHOLDER, "").split())
 
 
-def security_definitions() -> dict:
-    """How the API takes a token, as apikeys reads one. Empty without apikeys,
-    whose absence means the product's API takes no token at all."""
+def security_schemes() -> dict:
+    """How the API takes a token, as apikeys reads one, as OpenAPI security
+    schemes. Empty without apikeys, whose absence means the product's API
+    takes no token at all."""
     try:
         aliases = api_token_service.header_aliases()
     except KeyError:
@@ -139,19 +198,18 @@ def security_definitions() -> dict:
         # token from Authorization: Bearer alone, so that is all there is to
         # document. Pinning it must not take the docs page down.
         aliases = []
-    definitions = {
-        TOKEN_SCHEME: {
-            "type": "apiKey",
-            "in": "header",
-            "name": "Authorization",
+    schemes = {
+        BEARER_SCHEME: {
+            "type": "http",
+            "scheme": "bearer",
             "description": "The API token, written after Bearer and a space",
         }
     }
     for header in aliases:
-        definitions[header] = {
+        schemes[header] = {
             "type": "apiKey",
             "in": "header",
             "name": header,
             "description": "The same API token, sent as it is",
         }
-    return definitions
+    return schemes

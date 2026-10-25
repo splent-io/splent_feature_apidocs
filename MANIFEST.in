@@ -9,6 +9,9 @@
 recursive-include src/splent_io/splent_feature_apidocs/assets *.css *.js *.map *.json
 recursive-include src/splent_io/splent_feature_apidocs/assets *.svg *.png *.jpg *.jpeg *.gif *.webp *.ico
 recursive-include src/splent_io/splent_feature_apidocs/assets *.woff *.woff2 *.ttf *.eot
+# The license of what assets/vendor ships (Swagger UI): its LICENSE and
+# NOTICE, which none of the patterns above matches.
+recursive-include src/splent_io/splent_feature_apidocs/assets/vendor *.LICENSE *.NOTICE
 
 # Build inputs, never shipped.
 prune src/splent_io/splent_feature_apidocs/assets/node_modules

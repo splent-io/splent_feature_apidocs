@@ -14,6 +14,17 @@ import os
 #: after this one.
 DEFAULT_TITLE = "{SITE_NAME} REST API"
 
+#: The prefixes of the rules documented even when their views declare
+#: nothing.
+DEFAULT_PATHS = ["/api/"]
+
+
+def _list(name: str, default: list[str]) -> list[str]:
+    raw = os.getenv(name)
+    if raw is None:
+        return list(default)
+    return [part.strip() for part in raw.split(",") if part.strip()]
+
 
 def inject_config(app):
     app.config.update(
@@ -24,5 +35,8 @@ def inject_config(app):
             "APIDOCS_DESCRIPTION": os.getenv("APIDOCS_DESCRIPTION", ""),
             # The version of the API the docs describe (info.version).
             "APIDOCS_VERSION": os.getenv("APIDOCS_VERSION", "1.0.0"),
+            # The paths that are the API: every rule under them is
+            # documented, from its route when its view declares nothing.
+            "APIDOCS_PATHS": _list("APIDOCS_PATHS", DEFAULT_PATHS),
         }
     )

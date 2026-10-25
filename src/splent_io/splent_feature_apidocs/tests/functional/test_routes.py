@@ -1,12 +1,14 @@
-"""Functional tests for the API docs: the Swagger UI, the spec flasgger builds
-from the views' docstrings and the product's settings, and the sidebar link
+"""Functional tests for the API docs: the Swagger UI, the OpenAPI document
+generated from the product's routes and settings, and the sidebar link
 drawn in apikeys' slot (the menu registry's entry is in test_menus)."""
+
+import logging
 
 import pytest
 from flask import render_template
 from splent_framework.hooks.template_hooks import get_template_hooks
 
-from splent_io.splent_feature_apidocs import TOKEN_SCHEME
+from splent_io.splent_feature_apidocs import BEARER_SCHEME, SWAGGER_UI
 from splent_io.splent_feature_apidocs.hooks import developer_link
 
 
@@ -23,7 +25,17 @@ def settings(test_client, monkeypatch):
 
 
 def _spec(test_client):
-    return test_client.get("/apispec_1.json").get_json()
+    response = test_client.get("/apispec_1.json")
+    assert response.status_code == 200
+    return response.get_json()
+
+
+@pytest.fixture
+def fresh_spec(test_client):
+    """The document built again from the views as they are now."""
+    test_client.application.extensions.pop("splent_apidocs", None)
+    yield
+    test_client.application.extensions.pop("splent_apidocs", None)
 
 
 def test_swagger_ui_is_served(test_client):
@@ -37,6 +49,26 @@ def test_swagger_ui_page_script_has_no_python_none(test_client):
     body = test_client.get("/apidocs/").data.decode()
 
     assert "let auth_config = None" not in body
+
+
+def test_the_page_loads_the_swagger_ui_apidocs_ships(test_client):
+    """flasgger's own is Swagger UI 3.15.1, which reads no OpenAPI 3.1."""
+    body = test_client.get("/apidocs/").data.decode()
+
+    for filename in SWAGGER_UI.values():
+        url = f"/apidocs/vendor/{filename}"
+        assert url in body
+        assert test_client.get(url).status_code == 200
+
+
+def test_the_page_reads_the_spec_at_its_old_address(test_client):
+    body = test_client.get("/apidocs/").data.decode()
+
+    assert 'url: "/apispec_1.json"' in body
+
+
+def test_the_spec_is_openapi_3_1(test_client, settings):
+    assert _spec(test_client)["openapi"] == "3.1.0"
 
 
 def test_the_spec_is_titled_after_the_site(test_client, settings):
@@ -77,28 +109,112 @@ def test_a_change_of_settings_reaches_a_spec_already_built(test_client, settings
     assert _spec(test_client)["info"]["title"] == "Second"
 
 
+def _has(test_client, endpoint):
+    if endpoint not in test_client.application.view_functions:
+        pytest.skip(f"{endpoint} is not installed in this product")
+
+
 def test_the_spec_says_a_token_goes_in_a_bearer_header(test_client, settings):
+    _has(test_client, "apikeys.api_whoami")
+
     spec = _spec(test_client)
 
-    assert spec["securityDefinitions"][TOKEN_SCHEME]["name"] == "Authorization"
-    assert spec["security"] == [{TOKEN_SCHEME: []}]
+    assert spec["components"]["securitySchemes"][BEARER_SCHEME] == {
+        "type": "http",
+        "scheme": "bearer",
+        "description": spec["components"]["securitySchemes"][BEARER_SCHEME][
+            "description"
+        ],
+    }
+    whoami = spec["paths"]["/api/v1/auth/whoami"]["get"]
+    assert whoami["security"] == [{BEARER_SCHEME: []}]
 
 
 def test_the_spec_lists_the_header_aliases_apikeys_accepts(test_client, settings):
+    _has(test_client, "apikeys.api_whoami")
     settings(APIKEYS_HEADER_ALIASES=["X-API-Key"])
 
     spec = _spec(test_client)
 
-    assert spec["securityDefinitions"]["X-API-Key"]["name"] == "X-API-Key"
-    assert {"X-API-Key": []} in spec["security"]
+    assert spec["components"]["securitySchemes"]["X-API-Key"]["type"] == "apiKey"
+    whoami = spec["paths"]["/api/v1/auth/whoami"]["get"]
+    assert {"X-API-Key": []} in whoami["security"]
 
 
-def test_spec_documents_the_api_routes_when_they_are_installed(test_client):
+def test_the_token_api_is_documented(test_client, settings):
+    _has(test_client, "apikeys.api_create_token")
+
+    create = _spec(test_client)["paths"]["/api/v1/auth/tokens"]["post"]
+
+    assert create["security"] == []
+    assert "201" in create["responses"]
+
+
+def test_every_api_route_of_the_product_is_documented(test_client):
     spec = _spec(test_client)
-    rules = {rule.rule for rule in test_client.application.url_map.iter_rules()}
+    app = test_client.application
+    documented = {
+        (path, method)
+        for path, operations in spec["paths"].items()
+        for method in operations
+    }
+    from splent_io.splent_feature_apidocs.openapi import openapi_path
 
-    if "/api/v1/datasets/upload" in rules:
-        assert "/api/v1/datasets/upload" in spec["paths"]
+    for rule in app.url_map.iter_rules():
+        if not rule.rule.startswith("/api/") or rule.endpoint.endswith(".assets"):
+            continue
+        if getattr(app.view_functions[rule.endpoint], "openapi", None) is False:
+            continue
+        for method in rule.methods - {"HEAD", "OPTIONS"}:
+            assert (openapi_path(rule.rule), method.lower()) in documented, rule
+
+
+def test_the_dataset_upload_takes_a_multipart_form(test_client):
+    _has(test_client, "dataset.api_upload_dataset")
+
+    upload = _spec(test_client)["paths"]["/api/v1/datasets/upload"]["post"]
+
+    form = upload["requestBody"]["content"]["multipart/form-data"]["schema"]
+    assert form["properties"]["uvl_file"]["format"] == "binary"
+
+
+def test_the_search_parameters_carry_their_limits(test_client):
+    _has(test_client, "explore.api_search")
+
+    search = _spec(test_client)["paths"]["/api/v1/search"]["get"]
+
+    size = next(p for p in search["parameters"] if p["name"] == "size")
+    assert size["schema"]["maximum"] == 50
+
+
+def test_a_docstring_that_is_not_yaml_takes_nothing_down(
+    test_client, fresh_spec, monkeypatch, caplog
+):
+    """A colon in a feature's free text ("description: Only with Prefer:
+    respond-async.") made flasgger answer 500 for the whole spec."""
+    app = test_client.application
+    # An API route when the product has one, any page of a feature else.
+    rules = sorted(
+        (not r.rule.startswith("/api/"), r.endpoint)
+        for r in app.url_map.iter_rules()
+        if "." in r.endpoint
+        and not r.endpoint.startswith("flasgger.")
+        and not r.endpoint.endswith(".assets")
+    )
+    endpoint = rules[0][1]
+    view = app.view_functions[endpoint]
+    monkeypatch.setattr(
+        view,
+        "__doc__",
+        "Broken\n---\nresponses:\n  202:\n    description: Only with Prefer: x.\n",
+    )
+    monkeypatch.delattr(view, "openapi", raising=False)
+
+    with caplog.at_level(logging.WARNING):
+        spec = _spec(test_client)
+
+    assert endpoint in caplog.text
+    assert spec["openapi"] == "3.1.0"
 
 
 # ── the sidebar link ─────────────────────────────────────────────────
