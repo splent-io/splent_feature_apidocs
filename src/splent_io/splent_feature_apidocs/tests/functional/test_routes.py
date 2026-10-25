@@ -170,7 +170,10 @@ def test_every_api_route_of_the_product_is_documented(test_client):
 
 
 def test_the_dataset_upload_takes_a_multipart_form(test_client):
-    _has(test_client, "dataset.api_upload_dataset")
+    # dataset_api serves the API when the product has it; dataset else.
+    views = test_client.application.view_functions
+    if "dataset_api.api_upload_dataset" not in views:
+        _has(test_client, "dataset.api_upload_dataset")
 
     upload = _spec(test_client)["paths"]["/api/v1/datasets/upload"]["post"]
 
