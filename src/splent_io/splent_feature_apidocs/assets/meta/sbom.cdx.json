@@ -1,0 +1,54 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:97c8c587-acd2-4feb-9d99-500f396ed367",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-10-25T14:45:43+00:00",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "splent_cli",
+          "version": "1.46.0"
+        }
+      ]
+    },
+    "component": {
+      "type": "library",
+      "bom-ref": "pkg:pypi/splent_feature_apidocs@0.4.0",
+      "name": "splent_feature_apidocs",
+      "version": "0.4.0",
+      "purl": "pkg:pypi/splent_feature_apidocs@0.4.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-3.0-or-later"
+          }
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/swagger-ui-dist@5.17.14",
+      "name": "swagger-ui-dist",
+      "version": "5.17.14",
+      "purl": "pkg:npm/swagger-ui-dist@5.17.14",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "splent:origin",
+          "value": "feature"
+        }
+      ]
+    }
+  ]
+}

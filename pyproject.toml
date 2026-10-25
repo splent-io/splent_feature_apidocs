@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "splent_feature_apidocs"
-version = "0.3.0"
+version = "0.4.0"
 readme = "README.md"
 requires-python = ">=3.13"
 # The license of the SPLENT catalog. COPYING.LESSER and COPYING hold its
@@ -69,6 +69,16 @@ templates = ["hooks/sidebar_apidocs.html"]
 models    = []
 hooks     = ["apikeys.sidebar.developer"]
 routes    = true
+
+[tool.splent.contract.frontend]
+entries  = []
+peers    = {}
+shell    = {}
+provides = {}
+consumes = {}
+csp      = {}
+bundled  = { "swagger-ui-dist" = "5.17.14 Apache-2.0" }
+manifest_sha256 = "31aa7ab35293dee26b31c9f0391c32af04b41b9448a46807ec034464f3f5db0c"
 
 # ── Configuration ─────────────────────────────────────────────────────────────
 # What this feature reads from the environment, and what it falls back to.
