@@ -11,7 +11,7 @@ is: its title, description and version, which paths are the API, and how it
 takes a token.
 
 [flasgger](https://github.com/flasgger/flasgger) still draws the page, with
-the Swagger UI this feature ships in `assets/vendor` (5.17.14; flasgger's own
+the Swagger UI this feature ships (swagger-ui-dist 5.17.14; flasgger's own
 is 3.15.1, which reads no OpenAPI 3.1). It no longer builds the spec: it read
 every docstring as YAML, and one colon in a feature's free text answered 500
 for the whole spec and the page.
@@ -140,11 +140,32 @@ splent feature:add splent_feature_apidocs
 
 It needs no `.env` entry and no migration.
 
+## Frontend
+
+The Swagger UI is an npm dependency, `swagger-ui-dist` 5.17.14 in
+`frontend/package.json`, locked in `frontend/package-lock.json`. Nothing of
+it is vendored: the SPLENT toolchain installs it and
+`frontend/webpack.extra.js` copies its prebuilt `swagger-ui-bundle.js`,
+`swagger-ui-standalone-preset.js` and `swagger-ui.css` into `assets/dist`,
+byte for byte, where `SWAGGER_UI` in `__init__.py` points flasgger's page.
+The feature has no entry of its own (`"entries": {}`): the page's script is
+flasgger's.
+
+```bash
+splent feature:compile apidocs            # build assets/dist
+splent feature:compile apidocs --verify   # the files match assets/meta/manifest.json
+splent feature:npm apidocs outdated       # a newer Swagger UI?
+```
+
+To move to another Swagger UI, install it with
+`splent feature:npm apidocs install swagger-ui-dist@<version>` and check
+that the page still reads an OpenAPI 3.1 document.
+
 ## License
 
-The Swagger UI in `assets/vendor` is SmartBear's, under the Apache License
-2.0: `swagger-ui.LICENSE` and `swagger-ui.NOTICE` are its LICENSE and
-NOTICE, from the swagger-ui-dist 5.17.14 package.
+The Swagger UI is SmartBear's, under the Apache License 2.0. A release
+writes its LICENSE and NOTICE into `assets/meta/third_party.json`, and the
+SBOM of what the package ships into `assets/meta/sbom.cdx.json`.
 
 ## Develop
 

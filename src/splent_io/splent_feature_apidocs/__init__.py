@@ -15,9 +15,10 @@ named after that header. An operation that needs a token says so::
       - ApiKeyAuth: []
 
 flasgger still draws the page, with the Swagger UI this feature ships
-(assets/vendor, 5.17.14: flasgger's own is 3.15.1, which reads no OpenAPI
-3.1), but it parses no docstring any more: its spec view answers with the
-generated document. Everything is resolved when the docs are served, not
+(swagger-ui-dist 5.17.14, an npm dependency in frontend/package.json that
+the build copies into assets/dist: flasgger's own is 3.15.1, which reads no
+OpenAPI 3.1), but it parses no docstring any more: its spec view answers
+with the generated document. Everything is resolved when the docs are served, not
 when the feature loads: the site name and apikeys' settings may belong to
 features that load after this one.
 
@@ -49,12 +50,12 @@ SITE_NAME_PLACEHOLDER = "{SITE_NAME}"
 #: flasgger's endpoint of the spec, the one /apispec_1.json is served by.
 SPEC_ENDPOINT = "apispec_1"
 
-#: The Swagger UI in assets/vendor, which the page loads instead of
-#: flasgger's.
+#: The Swagger UI the build copies into assets/dist from swagger-ui-dist
+#: (frontend/webpack.extra.js), which the page loads instead of flasgger's.
 SWAGGER_UI = {
-    "swagger_ui_bundle_js": "swagger-ui-bundle-5.17.14.js",
-    "swagger_ui_standalone_preset_js": "swagger-ui-standalone-preset-5.17.14.js",
-    "swagger_ui_css": "swagger-ui-5.17.14.css",
+    "swagger_ui_bundle_js": "swagger-ui-bundle.js",
+    "swagger_ui_standalone_preset_js": "swagger-ui-standalone-preset.js",
+    "swagger_ui_css": "swagger-ui.css",
 }
 
 __all__ = ["BEARER_SCHEME", "TOKEN_SCHEME", "apidocs_bp"]
@@ -125,7 +126,7 @@ def refresh(swagger, config) -> None:
     swagger.config["title"] = resolve_title(config)
     for key, filename in SWAGGER_UI.items():
         swagger.config[key] = url_for(
-            "apidocs.assets", subfolder="vendor", filename=filename
+            "apidocs.assets", subfolder="dist", filename=filename
         )
 
 

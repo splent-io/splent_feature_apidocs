@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "feature": "splent_feature_apidocs",
+  "mode": "production",
+  "entries": {},
+  "files": {
+    "swagger-ui-bundle.js": {
+      "size": 1452753,
+      "sha256": "c2e4a9ef08144839ff47c14202063ecfe4e59e70a4e7154a26bd50d880c88ba1",
+      "sha384": "wmyclcVGX/WhUkdkATwhaK1X1JtiNrr2EoYJ+diV3vj4v6OC5yCeSu+yW13SYJep"
+    },
+    "swagger-ui-standalone-preset.js": {
+      "size": 230293,
+      "sha256": "33b7a6f5afcac4902fdf93281be2d2e12db15f241d384606e6e6d17745b7f86f",
+      "sha384": "2YH8WDRaj7V2OqU/trsmzSagmk/E2SutiCsGkdgoQwC9pNUJV1u/141DHB6jgs8t"
+    },
+    "swagger-ui.css": {
+      "size": 152071,
+      "sha256": "40170f0ee859d17f92131ba707329a88a070e4f66874d11365e9a77d232f6117",
+      "sha384": "wxLW6kwyHktdDGr6Pv1zgm/VGJh99lfUbzSn6HNHBENZlCN7W602k9VkGdxuFvPn"
+    }
+  },
+  "bundled": [
+    {
+      "name": "swagger-ui-dist",
+      "version": "5.17.14",
+      "license": "Apache-2.0",
+      "origin": "feature"
+    }
+  ],
+  "peers": {},
+  "shell": {},
+  "provides": {},
+  "consumes": {},
+  "csp": {},
+  "toolchain": {
+    "image": "splent-frontend:e5643d9ba1610e23",
+    "context": "e5643d9ba1610e23d1c437d4b981ce9f55fad956044334412e2f8e08eb2a1896",
+    "node": "24.22.1",
+    "npm": "11.19.1",
+    "webpack": "5.112.2"
+  },
+  "lock_sha256": "2d19763c839b6f6b2240ddf5cd4b2f9041330cf5015a78b7fd9b99cb08a2280f"
+}

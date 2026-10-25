@@ -56,7 +56,7 @@ def test_the_page_loads_the_swagger_ui_apidocs_ships(test_client):
     body = test_client.get("/apidocs/").data.decode()
 
     for filename in SWAGGER_UI.values():
-        url = f"/apidocs/vendor/{filename}"
+        url = f"/apidocs/dist/{filename}"
         assert url in body
         assert test_client.get(url).status_code == 200
 
