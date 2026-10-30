@@ -13,7 +13,7 @@ license-files = ["COPYING", "COPYING.LESSER"]
 dependencies = [
     "flasgger==0.9.7.2.dev2",
     "PyYAML>=6.0",
-    "splent_framework>=1.21.0",
+    "splent_framework>=1.30.0",
 ]
 
 [tool.setuptools]
