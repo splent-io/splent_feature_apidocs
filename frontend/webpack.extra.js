@@ -1,8 +1,9 @@
-// The Swagger UI flasgger's page loads, from swagger-ui-dist: its own
+// The Swagger UI the feature's page loads, from swagger-ui-dist: its own
 // prebuilt bundle, preset and stylesheet, copied into assets/dist as they
 // are. They are built already, so they are not minified again (minimized),
 // and the files served are the package's, byte for byte. The page's script
-// is flasgger's, so the feature has no entry of its own (splent.entries).
+// is assets/js/apidocs.js, served as it is, so the feature has no entry of
+// its own (splent.entries).
 const CopyPlugin = require("copy-webpack-plugin");
 
 // What __init__.py's SWAGGER_UI names.

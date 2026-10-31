@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+{#- The Swagger UI of the product's API. Every file is the feature's own
+    (swagger-ui-dist in assets/dist, the page's script and style), from the
+    product's own address: no font or script from another site, and no
+    inline script or style, so the page keeps to the Content-Security-Policy
+    as it is. apidocs.js reads the documents from data-urls. -#}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }}</title>
+  <link rel="stylesheet" href="{{ swagger_ui_css }}">
+  <link rel="stylesheet" href="{{ url_for('apidocs.assets', subfolder='css', filename='apidocs.css') }}">
+</head>
+<body>
+  <div id="swagger-ui" data-urls='{{ documents | tojson }}' data-title="{{ title }}"></div>
+  <script src="{{ swagger_ui_bundle_js }}"></script>
+  <script src="{{ swagger_ui_standalone_preset_js }}"></script>
+  <script src="{{ url_for('apidocs.assets', subfolder='js', filename='apidocs.js') }}"></script>
+</body>
+</html>

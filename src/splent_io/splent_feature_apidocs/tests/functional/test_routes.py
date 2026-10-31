@@ -64,7 +64,32 @@ def test_the_page_loads_the_swagger_ui_apidocs_ships(test_client):
 def test_the_page_reads_the_spec_at_its_old_address(test_client):
     body = test_client.get("/apidocs/").data.decode()
 
-    assert 'url: "/apispec_1.json"' in body
+    assert '"url": "/apispec_1.json"' in body
+
+
+def test_the_page_offers_the_document_of_each_version(test_client):
+    from splent_io.splent_feature_apidocs.openapi import api_versions
+
+    body = test_client.get("/apidocs/").data.decode()
+
+    for version in api_versions(test_client.application)[1:]:
+        assert f'"url": "/api/{version}/openapi.json"' in body
+
+
+def test_the_page_keeps_to_the_content_security_policy(test_client):
+    """Its own script and style, from the product's address: no inline
+    script or style for the policy to refuse, and no font or script of
+    another site (flasgger's page fetched Google's fonts)."""
+    import re
+
+    body = test_client.get("/apidocs/").data.decode()
+
+    assert "<style" not in body
+    assert not re.search(r"<script(?![^>]*\bsrc=)", body)
+    assert "googleapis" not in body and "gstatic" not in body
+    assert not re.search(r'(src|href)="(https?:)?//', body)
+    assert "/apidocs/js/apidocs.js" in body
+    assert test_client.get("/apidocs/js/apidocs.js").status_code == 200
 
 
 def test_the_spec_is_openapi_3_1(test_client, settings):

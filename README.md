@@ -10,11 +10,21 @@ documents it where the code is, and this one says what the API as a whole
 is: its title, description and version, which paths are the API, and how it
 takes a token.
 
-[flasgger](https://github.com/flasgger/flasgger) still draws the page, with
-the Swagger UI this feature ships (swagger-ui-dist 5.17.14; flasgger's own
-is 3.15.1, which reads no OpenAPI 3.1). It no longer builds the spec: it read
-every docstring as YAML, and one colon in a feature's free text answered 500
-for the whole spec and the page.
+[flasgger](https://github.com/flasgger/flasgger) keeps the two addresses and
+nothing else. It no longer builds the spec (it read every docstring as YAML,
+and one colon in a feature's free text answered 500 for the whole spec and
+the page), and it no longer draws the page, which `templates/apidocs/index.html`
+draws with the Swagger UI this feature ships (swagger-ui-dist 5.17.14;
+flasgger's own is 3.15.1, which reads no OpenAPI 3.1), its script
+`assets/js/apidocs.js` and its style `assets/css/apidocs.css`. The page loads
+nothing from another site and has no inline script or style, so it keeps to
+the framework's Content-Security-Policy as it is, and its fonts are the
+system's.
+
+Each version of the API, the rules under `/api/v1/`, `/api/v2/` and so on,
+has a document of its own at `/api/<version>/openapi.json`, and the page
+offers each in its top bar. `/apispec_1.json` is the first version's, with
+what is under `APIDOCS_PATHS` that is no version.
 
 ## What goes in the document
 
@@ -147,9 +157,9 @@ The Swagger UI is an npm dependency, `swagger-ui-dist` 5.17.14 in
 it is vendored: the SPLENT toolchain installs it and
 `frontend/webpack.extra.js` copies its prebuilt `swagger-ui-bundle.js`,
 `swagger-ui-standalone-preset.js` and `swagger-ui.css` into `assets/dist`,
-byte for byte, where `SWAGGER_UI` in `__init__.py` points flasgger's page.
-The feature has no entry of its own (`"entries": {}`): the page's script is
-flasgger's.
+byte for byte, where `SWAGGER_UI` in `__init__.py` points the page. The
+feature has no entry of its own (`"entries": {}`), since the page's script,
+`assets/js/apidocs.js`, is a plain script served as it is.
 
 ```bash
 splent feature:compile apidocs            # build assets/dist

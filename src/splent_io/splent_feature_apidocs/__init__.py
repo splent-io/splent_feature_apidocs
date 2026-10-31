@@ -14,13 +14,18 @@ named after that header. An operation that needs a token says so::
     security:
       - ApiKeyAuth: []
 
-flasgger still draws the page, with the Swagger UI this feature ships
+flasgger keeps the addresses, /apidocs/ and /apispec_1.json, and nothing
+else of its own: it parses no docstring (its spec view answers with the
+generated document) and draws no page. The page is this feature's
+(docs_page, templates/apidocs/index.html), with the Swagger UI it ships
 (swagger-ui-dist 5.17.14, an npm dependency in frontend/package.json that
 the build copies into assets/dist: flasgger's own is 3.15.1, which reads no
-OpenAPI 3.1), but it parses no docstring any more: its spec view answers
-with the generated document. Everything is resolved when the docs are served, not
-when the feature loads: the site name and apikeys' settings may belong to
-features that load after this one.
+OpenAPI 3.1), its script in assets/js and its style in assets/css. So the
+page loads nothing from another site (flasgger's fetched Google's fonts)
+and runs no inline script or style, and keeps to the Content-Security-
+Policy as the framework sends it. Everything is resolved when the docs are
+served, not when the feature loads: the site name and apikeys' settings may
+belong to features that load after this one.
 
 The link to the docs is an entry of the menu registry, in the developer
 section the framework gives every product, so it does not need apikeys to
@@ -28,7 +33,7 @@ be shown.
 
 Each version of the API (the rules under /api/v1/, /api/v2/...) also has a
 document of its own, at /api/<version>/openapi.json, with info.version its
-number; the page's top bar opens it by that address. The document of
+number; the page offers each in its top bar. The document of
 /apispec_1.json is the first version's and what is under the paths that is
 no version: the later versions are in their own.
 """
@@ -94,6 +99,7 @@ def init_feature(app):
     )
     endpoint = swagger.config.get("endpoint", "flasgger")
     app.view_functions[f"{endpoint}.{SPEC_ENDPOINT}"] = serve_spec
+    app.view_functions[f"{endpoint}.apidocs"] = docs_page
 
     @app.before_request
     def _describe_the_api():
@@ -135,6 +141,39 @@ def refresh(swagger, config) -> None:
         swagger.config[key] = url_for(
             "apidocs.assets", subfolder="dist", filename=filename
         )
+
+
+def docs_page():
+    """The Swagger UI, at flasgger's address: this feature's page (see the
+    module doc), over the document of each version of the API."""
+    from flask import render_template
+
+    asset = "apidocs.assets"
+    return render_template(
+        "apidocs/index.html",
+        title=resolve_title(current_app.config),
+        documents=documents(current_app),
+        **{
+            key: url_for(asset, subfolder="dist", filename=filename)
+            for key, filename in SWAGGER_UI.items()
+        },
+    )
+
+
+def documents(app) -> list[dict]:
+    """The definitions the page offers: the first version's document (with
+    what is under the paths that is no version), then each later one's."""
+    versions = api_versions(app)
+    first = versions[0] if versions else "API"
+    listed = [{"name": first, "url": url_for(f"flasgger.{SPEC_ENDPOINT}")}]
+    for version in versions[1:]:
+        listed.append(
+            {
+                "name": version,
+                "url": url_for("apidocs.serve_version_spec", version=version),
+            }
+        )
+    return listed
 
 
 def serve_spec():
