@@ -25,9 +25,15 @@ features that load after this one.
 The link to the docs is an entry of the menu registry, in the developer
 section the framework gives every product, so it does not need apikeys to
 be shown.
+
+Each version of the API (the rules under /api/v1/, /api/v2/...) also has a
+document of its own, at /api/<version>/openapi.json, with info.version its
+number; the page's top bar opens it by that address. The document of
+/apispec_1.json is the first version's and what is under the paths that is
+no version: the later versions are in their own.
 """
 
-from flask import current_app, jsonify, request, url_for
+from flask import abort, current_app, jsonify, request, url_for
 from flasgger import Swagger
 from flask_babel import lazy_gettext as _l
 from splent_framework.blueprints.base_blueprint import create_blueprint
@@ -39,6 +45,7 @@ from splent_io.splent_feature_apidocs.openapi import (
     BEARER_SCHEME,
     DEFAULT_PATHS,
     TOKEN_SCHEME,
+    api_versions,
     cached_spec,
 )
 
@@ -136,13 +143,38 @@ def serve_spec():
 
 
 def spec(app) -> dict:
-    """The OpenAPI document of ``app``, from its settings now."""
+    """The OpenAPI document of ``app``, from its settings now: every
+    version of its API but the later ones, which have their own
+    (version_spec)."""
+    later = [f"/api/{version}/" for version in api_versions(app)[1:]]
     return cached_spec(
         app,
         api_info(app.config),
         security_schemes(),
         api_paths(app.config),
+        exclude=later,
     )
+
+
+@apidocs_bp.route("/api/<version>/openapi.json", methods=["GET"])
+def serve_version_spec(version):
+    """The OpenAPI document of one version of the API: its rules alone."""
+    if version not in api_versions(current_app):
+        abort(404)
+    info = {**api_info(current_app.config), "version": f"{version[1:]}.0.0"}
+    return jsonify(
+        cached_spec(
+            current_app,
+            info,
+            security_schemes(),
+            api_paths(current_app.config),
+            only=f"/api/{version}/",
+        )
+    )
+
+
+# The documents are not operations of the API they describe.
+serve_version_spec.openapi = False
 
 
 def api_info(config) -> dict:

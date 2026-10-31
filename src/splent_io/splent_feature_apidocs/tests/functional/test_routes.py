@@ -151,22 +151,31 @@ def test_the_token_api_is_documented(test_client, settings):
 
 
 def test_every_api_route_of_the_product_is_documented(test_client):
-    spec = _spec(test_client)
+    """In the document of its version: a later one's has its own."""
+    from splent_io.splent_feature_apidocs.openapi import api_versions, openapi_path
+
     app = test_client.application
+    documents = {None: _spec(test_client)}
+    for version in api_versions(app)[1:]:
+        documents[f"/api/{version}/"] = test_client.get(
+            f"/api/{version}/openapi.json"
+        ).get_json()
     documented = {
-        (path, method)
+        (prefix, path, method)
+        for prefix, spec in documents.items()
         for path, operations in spec["paths"].items()
         for method in operations
     }
-    from splent_io.splent_feature_apidocs.openapi import openapi_path
 
     for rule in app.url_map.iter_rules():
         if not rule.rule.startswith("/api/") or rule.endpoint.endswith(".assets"):
             continue
         if getattr(app.view_functions[rule.endpoint], "openapi", None) is False:
             continue
+        prefix = next((p for p in documents if p and rule.rule.startswith(p)), None)
         for method in rule.methods - {"HEAD", "OPTIONS"}:
-            assert (openapi_path(rule.rule), method.lower()) in documented, rule
+            key = (prefix, openapi_path(rule.rule), method.lower())
+            assert key in documented, rule
 
 
 def test_the_dataset_upload_takes_a_multipart_form(test_client):

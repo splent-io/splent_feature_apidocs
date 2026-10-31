@@ -32,7 +32,7 @@ description = "REST API documentation: an OpenAPI 3.1 document generated from th
 archetype = "config"
 
 [tool.splent.contract.provides]
-routes     = ["/apidocs/", "/apispec_1.json"]
+routes     = ["/api/<version>/openapi.json", "/apidocs/", "/apispec_1.json"]
 routes_manual = ["/apidocs/", "/apispec_1.json"]
 blueprints = ["apidocs_bp"]
 models     = []

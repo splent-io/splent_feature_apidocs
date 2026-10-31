@@ -107,13 +107,17 @@ _RULE_ARGUMENT = re.compile(r"<(?:(?P<converter>\w+)(?:\([^)]*\))?:)?(?P<name>\w
 # ── The document ─────────────────────────────────────────────────────────
 
 
-def build_spec(app, info: dict, schemes: dict, paths=DEFAULT_PATHS) -> dict:
+def build_spec(
+    app, info: dict, schemes: dict, paths=DEFAULT_PATHS, only=None, exclude=()
+) -> dict:
     """The OpenAPI document of ``app``'s API.
 
     ``info`` is its info object (title, version, description), ``schemes``
     the security schemes the product takes a token by (empty without
     apikeys), ``paths`` the prefixes of the rules documented even when
-    their views declare nothing.
+    their views declare nothing. ``only`` keeps the rules under that prefix
+    alone (one version of the API, /api/v2/), and ``exclude`` leaves out
+    the rules under any of its prefixes (the other versions).
     """
     document = {
         "openapi": OPENAPI_VERSION,
@@ -123,7 +127,7 @@ def build_spec(app, info: dict, schemes: dict, paths=DEFAULT_PATHS) -> dict:
     components: dict = {}
     tags: set[str] = set()
     for rule in sorted(app.url_map.iter_rules(), key=lambda r: (r.rule, r.endpoint)):
-        if _ignored(rule):
+        if _ignored(rule) or not _within(rule.rule, only, exclude):
             continue
         view = app.view_functions.get(rule.endpoint)
         if view is None:
@@ -149,15 +153,40 @@ def build_spec(app, info: dict, schemes: dict, paths=DEFAULT_PATHS) -> dict:
     return document
 
 
-def cached_spec(app, info: dict, schemes: dict, paths=DEFAULT_PATHS) -> dict:
+def cached_spec(
+    app, info: dict, schemes: dict, paths=DEFAULT_PATHS, only=None, exclude=()
+) -> dict:
     """build_spec, kept in ``app.extensions`` until the settings it reads
-    change. The url_map does not change once the app serves."""
+    change, one for each part of the API it documents. The url_map does not
+    change once the app serves."""
     key = repr((sorted(info.items()), sorted(schemes.items()), tuple(paths)))
-    cache = app.extensions.setdefault("splent_apidocs", {})
+    part = repr((only, tuple(exclude)))
+    cache = app.extensions.setdefault("splent_apidocs", {}).setdefault(part, {})
     if cache.get("key") != key:
-        cache["spec"] = build_spec(app, info, schemes, paths)
+        cache["spec"] = build_spec(app, info, schemes, paths, only, exclude)
         cache["key"] = key
     return cache["spec"]
+
+
+#: The prefix of a version of the API: /api/v2/.
+VERSION_PREFIX = re.compile(r"^/api/(v\d+)/")
+
+
+def api_versions(app) -> list[str]:
+    """The versions of the API the app serves, by the prefix of their
+    rules (/api/v1/, /api/v2/), in their order."""
+    found = set()
+    for rule in app.url_map.iter_rules():
+        match = VERSION_PREFIX.match(rule.rule)
+        if match and not _ignored(rule):
+            found.add(match.group(1))
+    return sorted(found, key=lambda version: int(version[1:]))
+
+
+def _within(rule: str, only, exclude) -> bool:
+    if only and not rule.startswith(only):
+        return False
+    return not any(rule.startswith(prefix) for prefix in exclude)
 
 
 def _ignored(rule) -> bool:
