@@ -33,9 +33,10 @@
   "provides": {},
   "consumes": {},
   "csp": {},
+  "globals": {},
   "toolchain": {
-    "image": "splent-frontend:e5643d9ba1610e23",
-    "context": "e5643d9ba1610e23d1c437d4b981ce9f55fad956044334412e2f8e08eb2a1896",
+    "image": "splent-frontend:2512a81640b5a8ea",
+    "context": "2512a81640b5a8ea1c02ca5c7235e885155c374d80ab86a3b338b6f268a9bf8b",
     "node": "24.22.1",
     "npm": "11.19.1",
     "webpack": "5.112.2"

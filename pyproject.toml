@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "splent_feature_apidocs"
-version = "0.4.0"
+version = "0.5.0"
 readme = "README.md"
 requires-python = ">=3.13"
 license = "LGPL-3.0-or-later"
@@ -32,7 +32,7 @@ description = "REST API documentation: an OpenAPI 3.1 document generated from th
 archetype = "config"
 
 [tool.splent.contract.provides]
-routes     = ["/api/<version>/openapi.json", "/apidocs/", "/apispec_1.json"]
+routes     = ["/apidocs/", "/apispec_1.json"]
 routes_manual = ["/apidocs/", "/apispec_1.json"]
 blueprints = ["apidocs_bp"]
 models     = []
@@ -46,12 +46,12 @@ docker     = []
 [tool.splent.contract.requires]
 features = []
 features_optional = ["apikeys"]
-env_vars = ["APIDOCS_DESCRIPTION", "APIDOCS_TITLE", "APIDOCS_VERSION"]
+env_vars = ["APIDOCS_DESCRIPTION", "APIDOCS_PATHS", "APIDOCS_TITLE", "APIDOCS_VERSION"]
 signals  = []
 
 [tool.splent.contract.extensible]
 services  = []
-templates = ["hooks/sidebar_apidocs.html"]
+templates = ["apidocs/index.html", "hooks/sidebar_apidocs.html"]
 models    = []
 hooks     = ["apikeys.sidebar.developer"]
 routes    = true
@@ -64,7 +64,7 @@ provides = {}
 consumes = {}
 csp      = {}
 bundled  = { "swagger-ui-dist" = "5.17.14 Apache-2.0" }
-manifest_sha256 = "31aa7ab35293dee26b31c9f0391c32af04b41b9448a46807ec034464f3f5db0c"
+manifest_sha256 = "a38f2f01ee6dfed9d0373378d0f7bd318acac55d910d6ff47ca3bc01e45a129b"
 
 [tool.splent.config]
 # Title of the documentation page and of the spec. {SITE_NAME} becomes the
