@@ -36,3 +36,11 @@ body {
   font-size: 1.25rem;
   font-weight: 600;
 }
+
+/* On a phone the operation's internal id took half of each row, and left the
+   path and its description a few letters wide. */
+@media (max-width: 575.98px) {
+  .swagger-ui .opblock .opblock-summary-operation-id {
+    display: none;
+  }
+}
